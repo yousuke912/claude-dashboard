@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>キッシュ × Claude — Project Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f4f6fa; --bg2:#ffffff; --bg3:#eef1f7; --bg4:#e8ecf4;
+  --border:rgba(60,80,140,0.10); --border2:rgba(60,80,140,0.22);
+  --text:#1a2540; --text2:#5a6b8a; --text3:#9aaac4;
+  --accent:#3b6bfa; --accent2:#6c3be8;
+  --green:#0fba7a; --amber:#f0a020; --red:#e8405a; --cyan:#0abbd4;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-size:14px;line-height:1.6;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(60,80,200,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(60,80,200,0.04) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+.orb{display:none}
+.wrap{position:relative;z-index:1;max-width:1280px;margin:0 auto;padding:0 24px 80px}
+
+/* Header */
+header{padding:28px 0 24px;display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--border);margin-bottom:32px;animation:fadeUp .5s ease both}
+.logo{display:flex;align-items:center;gap:13px}
+.logo-icon{width:42px;height:42px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 0 24px rgba(79,121,255,.35)}
+.logo-text h1{font-size:17px;font-weight:700;letter-spacing:-.3px;color:#1a2540}
+.logo-text p{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:1px}
+.header-right{text-align:right;font-family:'DM Mono',monospace;font-size:11px;color:var(--text3)}
+.header-right strong{display:block;color:var(--text2);font-size:13px;margin-bottom:2px}
+
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:32px;animation:fadeUp .5s .08s ease both}
+.kpi{background:var(--bg2);border:1px solid var(--border);border-radius:13px;padding:16px 18px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s}
+.kpi:hover{border-color:var(--border2);transform:translateY(-2px)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:13px 13px 0 0}
+.kpi.total::after{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.kpi.active::after{background:var(--green)}
+.kpi.pending::after{background:var(--amber)}
+.kpi.todo::after{background:var(--accent)}
+.kpi.done::after{background:var(--text3)}
+.kpi-num{font-size:34px;font-weight:700;letter-spacing:-2px;font-family:'DM Mono',monospace;line-height:1;margin-bottom:4px}
+.kpi.total .kpi-num{color:#e8f0ff}
+.kpi.active .kpi-num{color:var(--green)}
+.kpi.pending .kpi-num{color:var(--amber)}
+.kpi.todo .kpi-num{color:var(--accent)}
+.kpi.done .kpi-num{color:var(--text2)}
+.kpi-label{font-size:11px;color:var(--text3);font-weight:500}
+
+/* Section */
+.sec-title{font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px;font-family:'DM Mono',monospace;display:flex;align-items:center;gap:10px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* Project cards — expanded */
+.proj-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:36px;animation:fadeUp .5s .15s ease both}
+.proj-card{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:border-color .2s,transform .2s,box-shadow .2s}
+.proj-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 10px 36px rgba(0,0,0,.35)}
+.proj-head{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+.proj-icon{font-size:20px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:10px;flex-shrink:0}
+.proj-name{font-size:14px;font-weight:700;color:#1a2540}
+.proj-sub{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:1px}
+/* Status summary */
+.proj-where{font-size:12px;color:#3a4e6a;line-height:1.6;margin-bottom:12px;padding:10px 12px;background:var(--bg3);border-radius:8px;border-left:3px solid}
+/* Progress bar */
+.prog-wrap{margin-bottom:10px}
+.prog-label{display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-bottom:5px;font-family:'DM Mono',monospace}
+.prog-bar{height:5px;background:rgba(255,255,255,.06);border-radius:5px;overflow:hidden}
+.prog-fill{height:100%;border-radius:5px;transition:width 1.2s cubic-bezier(.4,0,.2,1)}
+/* Stats row */
+.proj-stats{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.proj-stat{font-size:11px;display:flex;align-items:center;gap:4px;color:var(--text2)}
+.dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+/* Next action */
+.proj-next{background:rgba(59,107,250,.05);border:1px solid rgba(59,107,250,.15);border-radius:8px;padding:8px 12px;font-size:11px;color:#3a4e6a;display:flex;align-items:flex-start;gap:7px}
+.proj-next-icon{font-size:13px;flex-shrink:0;margin-top:1px}
+/* Milestones */
+.milestones{margin-top:11px;display:flex;flex-direction:column;gap:5px}
+.milestone{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text2)}
+.ms-check{width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;flex-shrink:0}
+.ms-check.done{background:rgba(22,217,140,.2);color:var(--green);border:1px solid rgba(22,217,140,.3)}
+.ms-check.todo{background:rgba(79,121,255,.1);color:var(--text3);border:1px solid rgba(79,121,255,.2)}
+.ms-check.wip{background:rgba(255,171,46,.15);color:var(--amber);border:1px solid rgba(255,171,46,.3)}
+.ms-date{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-left:auto;white-space:nowrap}
+
+/* Filter */
+.filter-bar{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap;animation:fadeUp .5s .2s ease both}
+.filter-btn{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:5px 13px;font-size:12px;color:var(--text2);cursor:pointer;font-family:'Noto Sans JP',sans-serif;transition:all .15s}
+.filter-btn:hover,.filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.search-wrap{position:relative;margin-left:auto}
+.search-wrap::before{content:'🔍';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px;pointer-events:none}
+.search-box{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:5px 14px 5px 30px;font-size:12px;color:var(--text);font-family:'Noto Sans JP',sans-serif;outline:none;width:200px;transition:border-color .15s}
+.search-box:focus{border-color:var(--border2)}
+.search-box::placeholder{color:var(--text3)}
+
+/* Chat list */
+.chat-list{animation:fadeUp .5s .25s ease both}
+.chat-item{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:7px;display:grid;grid-template-columns:32px 1fr auto;gap:11px;align-items:start;transition:border-color .15s,transform .15s;position:relative;overflow:hidden}
+.chat-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.chat-item.active::before{background:var(--green)}
+.chat-item.done::before{background:var(--text3)}
+.chat-item.todo::before{background:var(--accent)}
+.chat-item.pending::before{background:var(--amber)}
+.chat-item:hover{border-color:var(--border2);transform:translateX(2px)}
+.chat-emoji{font-size:18px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:8px;margin-top:1px}
+.chat-body{min-width:0}
+.chat-title{font-size:13px;font-weight:600;color:#1a2540;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-note{font-size:11px;color:var(--text2);margin-bottom:6px;line-height:1.5}
+/* Progress bar on chat */
+.chat-prog{margin-bottom:7px}
+.chat-prog-bar{height:3px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.chat-prog-fill{height:100%;border-radius:3px;transition:width 1s ease}
+.chat-prog-label{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:3px}
+.chat-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tag{font-size:10px;border-radius:20px;padding:2px 8px;border:1px solid}
+.chat-date{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;margin-left:auto}
+.chat-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.status-badge{font-size:10px;border-radius:20px;padding:2px 9px;font-weight:600;border:1px solid;white-space:nowrap}
+.open-btn{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--text2);text-decoration:none;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:3px 9px;transition:all .15s}
+.open-btn:hover{color:#fff;border-color:var(--accent);background:rgba(79,121,255,.15)}
+.chat-item.unknown .chat-title{color:var(--text3);font-style:italic}
+.empty{text-align:center;padding:48px;color:var(--text3)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+@media(max-width:900px){.proj-grid{grid-template-columns:1fr}.kpi-row{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.kpi-row{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="wrap">
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🗂️</div>
+    <div class="logo-text">
+      <h1>キッシュ × Claude — Project Dashboard</h1>
+      <p>株式会社おもせか / 森山陽介 / claude.ai chat tracker</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <strong id="today-date"></strong>
+    最終更新: 2026-03-28
+  </div>
+</header>
+
+<div id="kpi-row" class="kpi-row"></div>
+
+<div class="sec-title">プロジェクト別 — 現在地と進捗</div>
+<div id="proj-grid" class="proj-grid"></div>
+
+<div class="sec-title">チャット一覧</div>
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="setFilter('all',this)">すべて</button>
+  <button class="filter-btn" onclick="setFilter('active',this)">🟢 進行中</button>
+  <button class="filter-btn" onclick="setFilter('todo',this)">🔵 TODO</button>
+  <button class="filter-btn" onclick="setFilter('pending',this)">🟡 保留中</button>
+  <button class="filter-btn" onclick="setFilter('done',this)">⚫ 完了</button>
+  <div class="search-wrap"><input class="search-box" type="text" placeholder="キーワード検索..." oninput="setSearch(this.value)"></div>
+</div>
+<div class="chat-list" id="chat-list"></div>
+
+</div>
+<script>
+const PROJECTS = [
+  {
+    id:"itsumo", label:"いつでも秘書", color:"#4f79ff", bg:"rgba(79,121,255,0.1)", emoji:"🤖",
+    where:"GAS+Claude APIで構築したLINE AI秘書。v3.5開発中でNext.js+Supabase CMSの設計が完了。ローダーアーキテクチャで全購入者を一斉アップデート可能。所見AI累計売上¥40万。",
+    next:"IT導入補助金2026申請（締切3/30）、v3.5リリース後CMS公開",
+    milestones:[
+      {done:true, text:"v3.2 ローダーアーキテクチャ確立", date:"3/17"},
+      {done:true, text:"v3.3 9機能追加・GAS最適化", date:"3/20"},
+      {done:true, text:"v3.4 重大インシデント対応（3リトライ実装）", date:"3/22"},
+      {done:true, text:"サービス名「いつでも秘書」確定（n=91）", date:"3/23"},
+      {wip:true,  text:"v3.5 CMS設計・現場秘書Phase1コード", date:"3/27"},
+      {done:false, text:"CMS β公開（admin/agent/client 3役割）", date:"4月"},
+    ]
+  },
+  {
+    id:"genba", label:"現場秘書", color:"#f0b429", bg:"rgba(240,180,41,0.1)", emoji:"🏗️",
+    where:"建設業特化のLINE AI秘書。サービス名をCrowdWorks調査（n=80）で確定。パイロット企業1社特定済み。Phase1として写真→Drive自動保存・グループLINE監視・日報自動生成の4機能を設計完了。",
+    next:"パイロット企業との契約交渉、Phase1コード開発着手",
+    milestones:[
+      {done:true, text:"ユーザーインタビュー実施・課題特定", date:"3/25"},
+      {done:true, text:"サービス名「現場秘書」確定（n=80）", date:"3/26"},
+      {done:true, text:"Phase1 4機能設計・GASコード完成", date:"3/27"},
+      {done:false, text:"パイロット企業導入（¥30万+¥5,500/人月）", date:"4月"},
+      {done:false, text:"IT導入補助金申請支援", date:"3/30締切"},
+    ]
+  },
+  {
+    id:"kaigo", label:"介護AI秘書", color:"#16d98c", bg:"rgba(22,217,140,0.1)", emoji:"💚",
+    where:"介護業界向けLINE AI秘書。居宅ケアマネ・訪問介護・訪問看護に絞ってインタビュー11名完了。最大課題は生活記録の入力負担と申し送り「言った言わない」問題。さちよさん（独立ケアマネ）が代理店第1号候補、ゆうまさんがJV・紹介パートナー候補。",
+    next:"さちよさんへ正式提案・ゆうまさん経由で岡山施設長紹介依頼",
+    milestones:[
+      {done:true, text:"インタビュー11名完了（居宅ケアマネ等）", date:"3/27"},
+      {done:true, text:"ターゲット絞り込み（居宅ケアマネ最優先）", date:"3/27"},
+      {done:true, text:"さちよさん法的整理OK・代理店候補確定", date:"3/28"},
+      {wip:true,  text:"居宅ケアマネ向けシステムプロンプト設計", date:"進行中"},
+      {done:false, text:"さちよさんにプロトタイプ提供", date:"4月"},
+    ]
+  },
+  {
+    id:"school", label:"学校DX", color:"#38bdf8", bg:"rgba(56,189,248,0.1)", emoji:"🏫",
+    where:"倉敷翠松高校のDXパートナーとして8システム（BLEND・R2・ミナジン・キントーン等）の統合を支援中。R2×BLEND請求データ連携が未着手で最優先課題。キントーンはAPI完備、ミナジン・レーザーはCSVエクスポート可。AccessはキントーンとGASで段階的に置換予定。",
+    next:"BLEND APIへの問い合わせ回答待ち、R2×BLEND CSV連携設定の提案",
+    milestones:[
+      {done:true, text:"8システム全体把握・API/CSV対応状況調査", date:"3/19"},
+      {done:true, text:"DXパートナーとして包括的提案書作成", date:"3/19"},
+      {wip:true,  text:"BLEND API問い合わせ（回答待ち）", date:"進行中"},
+      {done:false, text:"R2×BLEND連携設定支援", date:"4月"},
+      {done:false, text:"Access→キントーン+GAS移行 Phase1", date:"未定"},
+    ]
+  },
+  {
+    id:"kyozai", label:"教材・商品", color:"#f472b6", bg:"rgba(244,114,182,0.1)", emoji:"📚",
+    where:"小学校教師向けデジタル商品を展開。所見AI累計約¥40万。学級通信ネタ集（約300テンプレ+42AIツール）は26件販売済み。授業スライドAI（Gemini Gems 8教科セット¥9,800）をnoteで販売開始。道徳マガジン全学年セット¥30,000も展開中。",
+    next:"授業スライドAIの販売強化（LINEブロードキャスト・note SEO）",
+    milestones:[
+      {done:true, text:"所見AI ¥40万達成", date:"〜3月"},
+      {done:true, text:"学級通信ネタ集 26件販売", date:"3/28"},
+      {done:true, text:"授業スライドAI Gems 8教科作成完了", date:"3/28"},
+      {done:true, text:"note販売ページ公開（¥9,800）", date:"3/28"},
+      {done:false, text:"授業スライドAI 100件販売", date:"目標"},
+    ]
+  },
+  {
+    id:"line", label: "LINE・SNSマーケ", color:"#22d3ee", bg:"rgba(34,211,238,0.1)", emoji:"📱",
+    where:"250社以上のLINE公式アカウント構築実績。エルメッセージ代理店として月約¥20万のアフィリエイト収入。LINE Harness（OSS）の設定が完了し、有料SaaS不要のCRM相談が可能に。毎日Xで「昨日やってみたAI」を投稿中。",
+    next:"LINE Harness導入コンサルをいつでも秘書へのアップセルとして展開",
+    milestones:[
+      {done:true, text:"LINE Harness OSS セットアップ完了", date:"3/27"},
+      {done:true, text:"X投稿「昨日やってみたAI」自動化", date:"3/27"},
+      {wip:true,  text:"LINE Harness コンサルメニュー設計", date:"進行中"},
+      {done:false, text:"LINE研究所でHarness活用勉強会開催", date:"4月"},
+    ]
+  },
+  {
+    id:"jimu", label:"事務・雑務", color:"#a78bfa", bg:"rgba(167,139,250,0.1)", emoji:"📋",
+    where:"各種事務作業のAI自動化。請求書自動読み取りシステム（重複検出付き）構築。SMG関連の会員データ分析・議事録作成・名前リスト整形など多数対応。GMOあおぞらネット銀行への移行で月40〜60件の振込を効率化予定。",
+    next:"GMOあおぞら移行・ハローワーク雇用保険登録の対応",
+    milestones:[
+      {done:true, text:"請求書自動読み取りシステム完成", date:"3/24"},
+      {done:true, text:"特典ストラップ配布管理システム納品", date:"3/28"},
+      {wip:true,  text:"GMOあおぞらへの銀行移行", date:"進行中"},
+      {done:false, text:"ハローワーク雇用保険登録", date:"要対応"},
+    ]
+  },
+  {
+    id:"other", label:"その他", color:"#6b84a8", bg:"rgba(107,132,168,0.1)", emoji:"💬",
+    where:"Obsidian×Claude Desktop連携（obsidian-mcp設定済み）。チャット間の情報共有SHARED_MEMORY構築。kirakira70介護ブログ（年間40万PV）の有料コンテンツ戦略策定中。Fuwa Refre代理店管理システム開発済み。",
+    next:"kirakira70フラグシップ有料記事（¥980〜）の公開",
+    milestones:[
+      {done:true, text:"Obsidian × Claude Desktop 接続完了", date:"3/24"},
+      {done:true, text:"SHARED_MEMORY Artifact 構築", date:"3/21"},
+      {done:true, text:"Fuwa Refre 代理店管理システム", date:"3/16"},
+      {wip:true,  text:"kirakira70 有料コンテンツ設計", date:"進行中"},
+    ]
+  }
+];
+
+const STATUS_META = {
+  active: {label:"進行中", color:"#16d98c", bg:"rgba(22,217,140,0.12)"},
+  todo:   {label:"TODO",   color:"#4f79ff", bg:"rgba(79,121,255,0.12)"},
+  pending:{label:"保留中", color:"#ffab2e", bg:"rgba(255,171,46,0.12)"},
+  done:   {label:"完了",   color:"#4a5568", bg:"rgba(74,85,104,0.12)"},
+};
+
+const CHATS = [
+  {id:"f5272ac5", title:"いつでも秘書 v3.5 開発・CMS設計", project:"itsumo", status:"active", note:"Next.js+Supabase CMS設計完了。3役割・14機能フラグ・Stripe課金フロー確定", tags:["GAS","Claude API","CMS"], pct:70, updatedAt:"2026-03-27"},
+  {id:"ca87997c", title:"学級通信ネタ集 / 授業スライドAI 販売", project:"kyozai", status:"active", note:"授業スライドAI（Gemini Gems 8教科¥9,800）をnoteで公開。販売継続中", tags:["Gemini","note"], pct:80, updatedAt:"2026-03-28"},
+  {id:"3c56a28e", title:"居宅ケアマネ副業・さちよさんJV検討", project:"kaigo", status:"active", note:"法的整理完了。代理店活動・報酬受取に問題なし。正式提案へ", tags:["JV","ケアマネ"], pct:60, updatedAt:"2026-03-28"},
+  {id:"3de5e452", title:"Claude Code × LINE Harness マーケ戦略", project:"line", status:"active", note:"業界特化型Claude実装設計事務所として位置付け確定。優先順：建設→教育→介護", tags:["戦略","LINE Harness"], pct:50, updatedAt:"2026-03-26"},
+  {id:"4d3fd55b", title:"X投稿「昨日やってみたAI」自動化", project:"line", status:"active", note:"recent_chatsから実践ネタを抽出して投稿文生成。エアプ禁止・実体験のみ", tags:["X","コンテンツ"], pct:75, updatedAt:"2026-03-27"},
+  {id:"5551e8b0", title:"介護向けLINE AI秘書 ユーザーインタビュー", project:"kaigo", status:"active", note:"11名完了。居宅ケアマネ・訪問介護・訪問看護に絞込み。さちよさんが初顧客候補", tags:["インタビュー","PMF"], pct:65, updatedAt:"2026-03-27"},
+  {id:"aa5da553", title:"倉敷翠松高校 DX戦略・BLEND調査", project:"school", status:"active", note:"R2×BLEND連携が未着手の最優先課題。BLEND API問い合わせ中", tags:["BLEND","キントーン"], pct:40, updatedAt:"2026-03-19"},
+  {id:"78b363d9", title:"kirakira70 note記事 共感強化・有料コンテンツ戦略", project:"other", status:"active", note:"リライト3:新規1比率。フラグシップ有料記事¥980〜設計中", tags:["note","介護ブログ"], pct:35, updatedAt:"2026-03-23"},
+  {id:"9c12d7cb", title:"高配当株管理 LINE AIツール開発", project:"itsumo", status:"pending", note:"J-Quants API + LINE ID認証 MVP設計済み。開発着手待ち", tags:["株","GAS"], pct:20, updatedAt:"2026-03-20"},
+  {id:"c42f64b4", title:"LINE Harness OSS セットアップ", project:"line", status:"done", note:"Cloudflare Worker/D1/Vercel 全部構築完了。Webhookも設定済み", tags:["Cloudflare","OSS"], pct:100, updatedAt:"2026-03-27"},
+  {id:"a852b46b", title:"LINE×API構築代行 LP改修・提案資料", project:"itsumo", status:"done", note:"SECURITY ACTION 一つ星取得。IT補助金2026申請準備完了", tags:["LP","補助金"], pct:100, updatedAt:"2026-03-26"},
+  {id:"b6ea70d8", title:"LINE AI秘書 v3.4 開発・重大インシデント対応", project:"itsumo", status:"done", note:"Google HTML返却バグ対応完了。3リトライ+6時間キャッシュフォールバック実装", tags:["GAS","バグ修正"], pct:100, updatedAt:"2026-03-22"},
+  {id:"f4d2f128", title:"LINE AI秘書 v3.3 引き継ぎ完全版", project:"itsumo", status:"done", note:"MAIN_CODE_DOC_ID=1SrEvMu... 確認。ビジネスプラン作成。9機能追加", tags:["引き継ぎ","GAS"], pct:100, updatedAt:"2026-03-19"},
+  {id:"e2f0628e", title:"LINE公式アカウントをAI秘書化（GAS v3.2全開発）", project:"itsumo", status:"done", note:"ローダーアーキテクチャ確立。購入者はloader.gs 1回だけ設置でOK", tags:["GAS","初期開発"], pct:100, updatedAt:"2026-03-17"},
+  {id:"2c3ee016", title:"AI秘書サービス名称調査（いつでも秘書確定）", project:"itsumo", status:"done", note:"CrowdWorks n=91。いつでも秘書62.6%で1位確定。旧名ヒショエルは廃止", tags:["調査","ネーミング"], pct:100, updatedAt:"2026-03-23"},
+  {id:"6c9bca07", title:"Obsidian × Claude Desktop 連携セットアップ", project:"other", status:"done", note:"obsidian-mcpパッケージで/Users/yousukemoriyama/キッシュVault接続完了", tags:["Obsidian","MCP"], pct:100, updatedAt:"2026-03-24"},
+  {id:"505e15d1", title:"請求書自動読み取りシステム", project:"jimu", status:"done", note:"重複検出スコアリング（請求書番号0.6・取引先0.2・金額0.15）・CSV出力付き", tags:["Claude API","Artifact"], pct:100, updatedAt:"2026-03-24"},
+  {id:"e49b1ca2", title:"チャット間の自動情報共有 SHARED_MEMORY", project:"other", status:"done", note:"4タブ（TODO/決定/文脈/テンプレ）のlocalStorage永続Artifact完成", tags:["Artifact","メモ管理"], pct:100, updatedAt:"2026-03-21"},
+  {id:"0412a099", title:"Cowork活用タスク提案・v3.3変更履歴", project:"itsumo", status:"done", note:"v3.3 9新機能の変更履歴をチャット履歴から自動生成するCoworkワークフロー確立", tags:["Cowork","ドキュメント"], pct:100, updatedAt:"2026-03-20"},
+  {id:"204ace6a", title:"LINE AI秘書 事業化計画・PPT", project:"itsumo", status:"done", note:"6ヶ月累計¥305万。自己設定キット¥9,800＋Zoom支援¥29,800の2プラン", tags:["事業計画","PPTX"], pct:100, updatedAt:"2026-03-16"},
+  {id:"edb96352", title:"エルメッセージ代理店 拡大戦略", project:"line", status:"done", note:"月¥20万アフィリ収入維持。Instagram教師フォロワーはエルメ対象外と確認", tags:["エルメ","戦略"], pct:100, updatedAt:"2026-03-15"},
+  {id:"6606f221", title:"LINE公式アカウント リッチメニュー構成", project:"kyozai", status:"done", note:"4ジャンル180ツール整理。Excel管理表+Cowork自動設定プロンプト完成", tags:["エルメ","リッチメニュー"], pct:100, updatedAt:"2026-03-16"},
+  {id:"dce07f21", title:"特典ストラップ配布管理システム", project:"jimu", status:"done", note:"6ヶ月ごとの配布管理HTMLアプリ。4段階ステータス+受領履歴付きで納品", tags:["HTML"], pct:100, updatedAt:"2026-03-28"},
+  {id:"579b144c", title:"Threads自動AI運用ツール開発", project:"line", status:"done", note:"X API 402エラー問題を確認→Threads API（無料）に切替方針決定", tags:["Threads","自動化"], pct:100, updatedAt:"2026-03-17"},
+  {id:"6d7d6d4e", title:"代理店管理システム開発（Fuwa Refre）", project:"other", status:"done", note:"D/C/B/Aランク×累積売上×オーバーライド計算を実装したNext.js管理UI", tags:["代理店","Next.js"], pct:100, updatedAt:"2026-03-16"},
+  {id:"4e67d38f", title:"note自動投稿ツール開発（Playwright）", project:"line", status:"done", note:"AI記事生成→品質スコアリング（95/100目標）→note自動投稿パイプライン", tags:["note","自動化"], pct:100, updatedAt:"2026-03-15"},
+  ...["02097ca3","069ddbc8","0cb3d6cd","1399607f","17fa5912","1b141bbc","1ca84a33","21dbca68","24df2135","37cc91dc","3e2acf76","47791559","4c0d9305","59981b7a","6eff9921","6f192d92","7ab4afac","7b880396","86d3da82","892bf36a","8b843f59","a29eb941","a63b292e","ac5c1e3f","baa9ceef","bedc0871","c40f23de","d137822e","d84fffac","dba9c309","e3691e90","e5bd9b6c","ea5f088a","f2070638","f6466862","f73faeef"].map(id => ({
+    id, title:"（タイトル未確認）", project:"other", status:"todo",
+    note:"Local Storageから発見。URLを開いて内容を確認してください",
+    tags:[], pct:0, updatedAt:"2026-03-28"
+  }))
+];
+
+let currentFilter = "all";
+let currentSearch = "";
+
+const proj = id => PROJECTS.find(p => p.id === id) || PROJECTS[7];
+const timeAgo = d => {
+  const diff = (new Date() - new Date(d)) / 86400000;
+  if(diff<1)return"今日"; if(diff<2)return"昨日";
+  if(diff<7)return Math.floor(diff)+"日前"; return d;
+};
+
+function renderKPI() {
+  const s = k => CHATS.filter(c=>c.status===k).length;
+  document.getElementById("kpi-row").innerHTML = [
+    {cls:"total",   num:CHATS.length,     label:"チャット総数"},
+    {cls:"active",  num:s("active"),       label:"🟢 進行中"},
+    {cls:"pending", num:s("pending"),      label:"🟡 保留中"},
+    {cls:"todo",    num:s("todo"),         label:"🔵 未確認/TODO"},
+    {cls:"done",    num:s("done"),         label:"⚫ 完了"},
+  ].map(k=>`<div class="kpi ${k.cls}"><div class="kpi-num">${k.num}</div><div class="kpi-label">${k.label}</div></div>`).join("");
+}
+
+function renderProjects() {
+  document.getElementById("proj-grid").innerHTML = PROJECTS.map(p => {
+    const all = CHATS.filter(c=>c.project===p.id);
+    const active = all.filter(c=>c.status==="active").length;
+    const done   = all.filter(c=>c.status==="done").length;
+    const todo   = all.filter(c=>c.status==="todo"||c.status==="pending").length;
+    const pct    = all.length ? Math.round(done/all.length*100) : 0;
+    const msDone = p.milestones.filter(m=>m.done).length;
+    const msTotal= p.milestones.length;
+
+    const milestonesHtml = p.milestones.map(m => {
+      const cls = m.done ? "done" : m.wip ? "wip" : "todo";
+      const icon = m.done ? "✓" : m.wip ? "…" : "○";
+      return `<div class="milestone">
+        <div class="ms-check ${cls}">${icon}</div>
+        <span style="color:${m.done?'#3a4e6a':m.wip?'var(--amber)':'var(--text3)'}">${m.text}</span>
+        <span class="ms-date">${m.date||""}</span>
+      </div>`;
+    }).join("");
+
+    return `
+      <div class="proj-card" onclick="filterByProject('${p.id}')">
+        <div class="proj-head">
+          <div class="proj-icon" style="background:${p.bg}">${p.emoji}</div>
+          <div style="flex:1">
+            <div class="proj-name">${p.label}</div>
+            <div class="proj-sub">${all.length} chats · マイルストーン ${msDone}/${msTotal}</div>
+          </div>
+          <div style="font-family:'DM Mono',monospace;font-size:22px;font-weight:700;color:${p.color}">${pct}%</div>
+        </div>
+        <div class="proj-where" style="border-color:${p.color}">${p.where}</div>
+        <div class="prog-wrap">
+          <div class="prog-label"><span>完了率</span><span style="color:${p.color}">${done}/${all.length} 完了</span></div>
+          <div class="prog-bar"><div class="prog-fill" style="width:0;background:${p.color}" data-w="${pct}%"></div></div>
+        </div>
+        <div class="proj-stats">
+          <div class="proj-stat"><span class="dot" style="background:#16d98c"></span>${active} 進行中</div>
+          <div class="proj-stat"><span class="dot" style="background:#ffab2e"></span>${todo} TODO</div>
+          <div class="proj-stat"><span class="dot" style="background:#4a5568"></span>${done} 完了</div>
+        </div>
+        <div class="proj-next"><span class="proj-next-icon">⚡</span><span><strong style="color:#1a2540">次のアクション:</strong> ${p.next}</span></div>
+        <div class="milestones">${milestonesHtml}</div>
+      </div>`;
+  }).join("");
+
+  // Animate progress bars
+  setTimeout(() => {
+    document.querySelectorAll(".prog-fill").forEach(el => {
+      el.style.width = el.dataset.w;
+    });
+  }, 120);
+}
+
+function renderChats() {
+  let list = CHATS;
+  if (currentFilter !== "all") {
+    const isProj = PROJECTS.some(p=>p.id===currentFilter);
+    list = isProj
+      ? list.filter(c=>c.project===currentFilter)
+      : list.filter(c=>c.status===currentFilter);
+  }
+  if (currentSearch) {
+    const q = currentSearch.toLowerCase();
+    list = list.filter(c=>c.title.toLowerCase().includes(q)||c.note.toLowerCase().includes(q)||c.tags.some(t=>t.toLowerCase().includes(q)));
+  }
+
+  if (!list.length) {
+    document.getElementById("chat-list").innerHTML=`<div class="empty"><div style="font-size:32px;margin-bottom:10px">🔍</div>該当なし</div>`;
+    return;
+  }
+
+  document.getElementById("chat-list").innerHTML = list.map(chat => {
+    const p = proj(chat.project);
+    const s = STATUS_META[chat.status]||STATUS_META.todo;
+    const unknown = chat.title === "（タイトル未確認）";
+    const tagsHtml = chat.tags.map(t=>`<span class="tag" style="color:${p.color};border-color:${p.color}44;background:${p.bg}">${t}</span>`).join("");
+    const progHtml = !unknown && chat.pct !== undefined ? `
+      <div class="chat-prog">
+        <div class="chat-prog-label">進捗 ${chat.pct}%</div>
+        <div class="chat-prog-bar"><div class="chat-prog-fill" style="width:${chat.pct}%;background:${p.color}"></div></div>
+      </div>` : "";
+
+    return `
+      <div class="chat-item ${chat.status} ${unknown?'unknown':''}">
+        <div class="chat-emoji" style="background:${p.bg}">${p.emoji}</div>
+        <div class="chat-body">
+          <div class="chat-title">${chat.title}</div>
+          ${chat.note?`<div class="chat-note">${chat.note}</div>`:""}
+          ${progHtml}
+          <div class="chat-meta">
+            <span class="tag" style="color:${p.color};border-color:${p.color}44;background:${p.bg}">${p.emoji} ${p.label}</span>
+            ${tagsHtml}
+            <span class="chat-date">${timeAgo(chat.updatedAt)}</span>
+          </div>
+        </div>
+        <div class="chat-right">
+          <span class="status-badge" style="color:${s.color};border-color:${s.color}44;background:${s.bg}">${s.label}</span>
+          <a href="https://claude.ai/chat/${chat.id}" target="_blank" class="open-btn">開く ↗</a>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+  renderChats();
+}
+
+function filterByProject(id) {
+  currentFilter = id;
+  document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("chat-list").scrollIntoView({behavior:"smooth",block:"start"});
+  renderChats();
+}
+
+function setSearch(v) { currentSearch = v; renderChats(); }
+
+document.getElementById("today-date").textContent = new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+
+renderKPI();
+renderProjects();
+renderChats();
+</script>
+</body>
+</html>
